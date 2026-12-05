@@ -2,8 +2,6 @@
 
 API REST para la gestión de pedidos, catálogo de productos y control de caja en restaurantes. Desarrollada con Java 21 y Spring Boot 3.
 
-![Ordearly Swagger UI](docs/images/swagger-preview.png)
-
 ## Stack
 
 - **Lenguaje:** Java 21
