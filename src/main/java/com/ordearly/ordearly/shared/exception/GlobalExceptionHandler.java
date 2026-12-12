@@ -5,6 +5,9 @@ import jakarta.validation.ConstraintViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.OptimisticLockingFailureException;
+import org.springframework.dao.PessimisticLockingFailureException;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.validation.FieldError;
@@ -75,6 +78,15 @@ public class GlobalExceptionHandler {
             HttpServletRequest request) {
         return respuesta(HttpStatus.UNAUTHORIZED.value(), HttpStatus.UNAUTHORIZED.getReasonPhrase(),
                 "Credenciales inválidas o sesión expirada", request.getRequestURI(), Map.of());
+    }
+
+    @ExceptionHandler({DataIntegrityViolationException.class, OptimisticLockingFailureException.class,
+            PessimisticLockingFailureException.class})
+    public ResponseEntity<ErrorResponse> manejarConflictoDePersistencia(Exception exception,
+            HttpServletRequest request) {
+        return respuesta(HttpStatus.CONFLICT.value(), HttpStatus.CONFLICT.getReasonPhrase(),
+                "El recurso fue modificado por otra operación o existe un conflicto con los datos",
+                request.getRequestURI(), Map.of());
     }
 
     @ExceptionHandler(Exception.class)

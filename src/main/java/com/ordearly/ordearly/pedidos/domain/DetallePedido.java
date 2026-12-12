@@ -5,7 +5,7 @@ import jakarta.persistence.*;
 import java.math.BigDecimal;
 
 @Entity
-@Table(name = "detalle_pedidos")
+@Table(name = "detalle_pedidos", indexes = @Index(name = "idx_detalle_pedido", columnList = "pedido_id"))
 public class DetallePedido {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -21,6 +21,9 @@ public class DetallePedido {
 
     @Column(nullable = false)
     private Integer cantidad;
+
+    @Column(nullable = false, columnDefinition = "boolean default false")
+    private boolean paraLlevar = false;
 
     @Column(nullable = false, precision = 10, scale = 2)
     private BigDecimal precioUnitario;
@@ -40,9 +43,11 @@ public class DetallePedido {
     protected DetallePedido() {
     }
 
-    public DetallePedido(Producto producto, Integer cantidad, BigDecimal cargoEnvaseUnitario, String nota) {
+    public DetallePedido(Producto producto, Integer cantidad, boolean paraLlevar,
+            BigDecimal cargoEnvaseUnitario, String nota) {
         this.producto = producto;
         this.cantidad = cantidad;
+        this.paraLlevar = paraLlevar;
         this.precioUnitario = producto.getPrecioVenta();
         this.cargoEnvaseUnitario = cargoEnvaseUnitario;
         this.subtotal = precioUnitario.multiply(BigDecimal.valueOf(cantidad));
@@ -50,11 +55,16 @@ public class DetallePedido {
         this.nota = nota;
     }
 
+    public DetallePedido(Producto producto, Integer cantidad, BigDecimal cargoEnvaseUnitario, String nota) {
+        this(producto, cantidad, false, cargoEnvaseUnitario, nota);
+    }
+
     void setPedido(Pedido pedido) { this.pedido = pedido; }
     public Long getId() { return id; }
     public Pedido getPedido() { return pedido; }
     public Producto getProducto() { return producto; }
     public Integer getCantidad() { return cantidad; }
+    public boolean isParaLlevar() { return paraLlevar; }
     public BigDecimal getPrecioUnitario() { return precioUnitario; }
     public BigDecimal getCargoEnvaseUnitario() { return cargoEnvaseUnitario; }
     public BigDecimal getSubtotal() { return subtotal; }

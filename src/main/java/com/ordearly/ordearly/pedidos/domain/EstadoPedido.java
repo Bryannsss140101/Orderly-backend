@@ -1,10 +1,9 @@
 package com.ordearly.ordearly.pedidos.domain;
 
 public enum EstadoPedido {
-    ABIERTO,
-    EN_PREPARACION,
+    PENDIENTE,
     LISTO,
     ENTREGADO,
     PAGADO,
-    ANULADO
+    CANCELADO
 }

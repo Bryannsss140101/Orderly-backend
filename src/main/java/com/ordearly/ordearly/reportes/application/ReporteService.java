@@ -1,9 +1,14 @@
 package com.ordearly.ordearly.reportes.application;
 
-import com.ordearly.ordearly.pedidos.domain.MetodoPago;
+import com.ordearly.ordearly.caja.domain.MetodoPagoCaja;
+import com.ordearly.ordearly.local.domain.Local;
 import com.ordearly.ordearly.reportes.domain.ReporteRepository;
 import com.ordearly.ordearly.reportes.dto.*;
 import org.springframework.http.HttpStatus;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Slice;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
@@ -22,46 +27,50 @@ public class ReporteService {
         this.reporteRepository = reporteRepository;
     }
 
-    public ResumenCajaResponse obtenerResumenCaja(LocalDate desde, LocalDate hasta) {
+    public ResumenCajaResponse obtenerResumenCaja(Local local, LocalDate desde, LocalDate hasta) {
         RangoFechas rango = resolverRango(desde, hasta);
-        Object[] totales = extraerColumnas(reporteRepository.obtenerTotalesGenerales(rango.inicio(), rango.fin()));
-        Object[] anulados = extraerColumnas(reporteRepository.obtenerTotalesAnulados(rango.inicio(), rango.fin()));
+        Object[] totales = extraerColumnas(reporteRepository.obtenerTotalesGenerales(local.getId(), rango.inicio(), rango.fin()));
+        Object[] cancelados = extraerColumnas(reporteRepository.obtenerTotalesCancelados(local.getId(), rango.inicio(), rango.fin()));
 
         List<VentaMetodoPagoResponse> metodos = reporteRepository
-                .obtenerVentasPorMetodoPago(rango.inicio(), rango.fin()).stream()
+                .obtenerVentasPorMetodoPago(local.getId(), rango.inicio(), rango.fin()).stream()
                 .map(this::extraerColumnas)
-                .map(row -> new VentaMetodoPagoResponse((MetodoPago) row[0], comoLong(row[1]), comoBigDecimal(row[2])))
+                .map(row -> new VentaMetodoPagoResponse((MetodoPagoCaja) row[0], comoLong(row[1]),
+                        comoBigDecimal(row[2])))
                 .toList();
 
         return new ResumenCajaResponse(rango.desde(), rango.hasta(), comoLong(totales[0]),
                 comoBigDecimal(totales[1]), comoBigDecimal(totales[2]), comoBigDecimal(totales[3]),
-                comoLong(anulados[0]), comoBigDecimal(anulados[1]), metodos);
+                comoLong(cancelados[0]), comoBigDecimal(cancelados[1]), metodos);
     }
 
-    public List<TopProductoResponse> obtenerTopProductos(LocalDate desde, LocalDate hasta, int limite) {
+    public List<TopProductoResponse> obtenerTopProductos(Local local, LocalDate desde, LocalDate hasta, int limite) {
         RangoFechas rango = resolverRango(desde, hasta);
-        long maxResultados = limite > 0 ? limite : 10;
-        return reporteRepository.obtenerTopProductos(rango.inicio(), rango.fin()).stream()
+        int maxResultados = limite > 0 ? Math.min(limite, 100) : 10;
+        Slice<Object[]> pagina = reporteRepository.obtenerTopProductos(local.getId(), rango.inicio(), rango.fin(),
+                PageRequest.of(0, maxResultados));
+        return pagina.getContent().stream()
                 .map(this::extraerColumnas)
                 .map(row -> new TopProductoResponse(comoLong(row[0]), (String) row[1], row[2].toString(),
                         comoLong(row[3]), comoBigDecimal(row[4])))
-                .limit(maxResultados)
                 .toList();
     }
 
-    public List<VentasMozoResponse> obtenerVentasPorMozo(LocalDate desde, LocalDate hasta) {
+    public List<VentasMozoResponse> obtenerVentasPorMozo(Local local, LocalDate desde, LocalDate hasta) {
         RangoFechas rango = resolverRango(desde, hasta);
-        return reporteRepository.obtenerVentasPorMozo(rango.inicio(), rango.fin()).stream()
+        return reporteRepository.obtenerVentasPorMozo(local.getId(), rango.inicio(), rango.fin()).stream()
                 .map(this::extraerColumnas)
                 .map(row -> new VentasMozoResponse((String) row[0], comoLong(row[1]), comoBigDecimal(row[2])))
                 .toList();
     }
 
-    public List<PedidoAnuladoResponse> obtenerPedidosAnulados(LocalDate desde, LocalDate hasta) {
+    public Page<PedidoCanceladoResponse> obtenerPedidosCancelados(Local local, LocalDate desde, LocalDate hasta,
+            Pageable pageable) {
         RangoFechas rango = resolverRango(desde, hasta);
-        return reporteRepository.listarAnulados(rango.inicio(), rango.fin()).stream()
-                .map(PedidoAnuladoResponse::from)
-                .toList();
+        Pageable limitado = PageRequest.of(pageable.getPageNumber(), Math.min(pageable.getPageSize(), 100),
+                pageable.getSort());
+        return reporteRepository.listarCancelados(local.getId(), rango.inicio(), rango.fin(), limitado)
+                .map(PedidoCanceladoResponse::from);
     }
 
     private RangoFechas resolverRango(LocalDate desde, LocalDate hasta) {

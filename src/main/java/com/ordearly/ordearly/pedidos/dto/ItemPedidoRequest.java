@@ -8,5 +8,6 @@ public record ItemPedidoRequest(
         @NotNull(message = "El productoId es obligatorio") Long productoId,
         @NotNull(message = "La cantidad es obligatoria")
         @Positive(message = "La cantidad debe ser mayor a cero") Integer cantidad,
+        boolean paraLlevar,
         @Size(max = 200) String nota) {
 }

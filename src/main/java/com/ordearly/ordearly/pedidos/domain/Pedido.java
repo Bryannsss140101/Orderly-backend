@@ -1,26 +1,44 @@
 package com.ordearly.ordearly.pedidos.domain;
 
 import com.ordearly.ordearly.mesa.domain.Mesa;
+import com.ordearly.ordearly.local.domain.Local;
 import jakarta.persistence.*;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import org.hibernate.annotations.BatchSize;
 
 @Entity
-@Table(name = "pedidos")
+@Table(name = "pedidos", indexes = {
+        @Index(name = "idx_pedidos_estado", columnList = "estado"),
+        @Index(name = "idx_pedidos_mesa", columnList = "mesa_id"),
+        @Index(name = "idx_pedidos_creado", columnList = "creado_en"),
+        @Index(name = "idx_pedidos_estado_creado", columnList = "estado, creado_en"),
+        @Index(name = "idx_pedidos_local_estado_creado", columnList = "local_id, estado, creado_en")
+})
 public class Pedido {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+
+    @Version
+    private long version;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private TipoPedido tipo;
 
     @Enumerated(EnumType.STRING)
+    @JdbcTypeCode(SqlTypes.VARCHAR)
     @Column(nullable = false)
     private EstadoPedido estado;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "local_id", nullable = false)
+    private Local local;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "mesa_id")
@@ -54,18 +72,24 @@ public class Pedido {
     private LocalDateTime actualizadoEn;
 
     @OneToMany(mappedBy = "pedido", cascade = CascadeType.ALL, orphanRemoval = true)
+    @BatchSize(size = 50)
     private List<DetallePedido> detalles = new ArrayList<>();
 
     protected Pedido() {
     }
 
     public Pedido(TipoPedido tipo, Mesa mesa, String mozoUsername, String clienteNombre, String observaciones) {
+        this(null, tipo, mesa, mozoUsername, clienteNombre, observaciones);
+    }
+
+    public Pedido(Local local, TipoPedido tipo, Mesa mesa, String mozoUsername, String clienteNombre, String observaciones) {
+        this.local = local;
         this.tipo = tipo;
         this.mesa = mesa;
         this.mozoUsername = mozoUsername;
         this.clienteNombre = clienteNombre;
         this.observaciones = observaciones;
-        this.estado = EstadoPedido.ABIERTO;
+        this.estado = EstadoPedido.PENDIENTE;
         this.creadoEn = LocalDateTime.now();
         this.actualizadoEn = this.creadoEn;
     }
@@ -102,6 +126,8 @@ public class Pedido {
     public Mesa getMesa() {
         return mesa;
     }
+
+    public Local getLocal() { return local; }
 
     public String getMozoUsername() {
         return mozoUsername;

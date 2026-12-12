@@ -1,8 +1,9 @@
 package com.ordearly.ordearly.pedidos.dto;
 
-import com.ordearly.ordearly.pedidos.domain.MetodoPago;
-import jakarta.validation.constraints.NotNull;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotEmpty;
+import java.util.List;
 
 public record CerrarPedidoRequest(
-        @NotNull(message = "El método de pago es obligatorio") MetodoPago metodoPago) {
+        @NotEmpty(message = "Debe registrar al menos un pago") @Valid List<PagoParcialRequest> pagos) {
 }

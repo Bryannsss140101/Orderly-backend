@@ -4,6 +4,7 @@ import com.ordearly.ordearly.usuario.application.UsuarioService;
 import com.ordearly.ordearly.usuario.dto.CambiarEstadoUsuarioRequest;
 import com.ordearly.ordearly.usuario.dto.UsuarioResponse;
 import jakarta.validation.Valid;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
@@ -17,13 +18,17 @@ public class UsuarioController {
     }
 
     @GetMapping
-    public List<UsuarioResponse> listar() {
-        return usuarioService.listar();
+    public List<UsuarioResponse> listar(Authentication authentication, @RequestHeader("X-Local-Id") Long localId) {
+        return usuarioService.listar(authentication.getName(), localId);
     }
 
+    @DeleteMapping("/{id}")
+    public void eliminar(Authentication authentication, @PathVariable Long id) {
+        usuarioService.eliminar(authentication.getName(), id);
+    }
     @PatchMapping("/{id}/estado")
-    public UsuarioResponse cambiarEstado(@PathVariable Long id,
+    public UsuarioResponse cambiarEstado(Authentication authentication, @PathVariable Long id,
             @Valid @RequestBody CambiarEstadoUsuarioRequest request) {
-        return usuarioService.cambiarEstado(id, request);
+        return usuarioService.cambiarEstado(authentication.getName(), id, request);
     }
 }

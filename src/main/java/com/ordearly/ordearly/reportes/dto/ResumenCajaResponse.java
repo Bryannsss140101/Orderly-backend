@@ -6,5 +6,5 @@ import java.util.List;
 
 public record ResumenCajaResponse(LocalDate fechaInicio, LocalDate fechaFin, Long totalPedidosPagados,
         BigDecimal subtotalProductos, BigDecimal totalEnvases, BigDecimal totalRecaudado,
-        Long totalPedidosAnulados, BigDecimal montoAnulado, List<VentaMetodoPagoResponse> desglosePorMetodoPago) {
+        Long totalPedidosCancelados, BigDecimal montoCancelado, List<VentaMetodoPagoResponse> desglosePorMetodoPago) {
 }

@@ -1,5 +1,7 @@
 package com.ordearly.ordearly.usuario.domain;
 
+import com.ordearly.ordearly.empresa.domain.Empresa;
+import com.ordearly.ordearly.local.domain.Local;
 import jakarta.persistence.*;
 import lombok.AccessLevel;
 import lombok.Getter;
@@ -15,6 +17,14 @@ public class Usuario {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "empresa_id", nullable = false)
+    private Empresa empresa;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "local_id")
+    private Local local;
 
     @Column(nullable = false)
     private String nombre;
@@ -35,6 +45,15 @@ public class Usuario {
     public Usuario(String nombre, String username, String password, Rol rol) {
         this.nombre = nombre;
         this.username = username;
+        this.password = password;
+        this.rol = rol;
+    }
+
+    public Usuario(Empresa empresa, Local local, String nombre, String username, String password, Rol rol) {
+        this.empresa = empresa;
+        this.local = local;
+        this.nombre = nombre.trim();
+        this.username = username.trim();
         this.password = password;
         this.rol = rol;
     }
